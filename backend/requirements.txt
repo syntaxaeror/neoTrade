@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+pydantic-settings
+python-dotenv
+websockets
+pandas
+requests
+rapidfuzz
+kotakneoapi==3.0.13

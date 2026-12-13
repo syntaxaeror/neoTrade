@@ -1,0 +1,40 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: backend
+    env_file:
+      - path: ./backend/.env
+        format: raw
+    environment:
+      SESSION_COOKIE_SECURE: "true"
+      CORS_ORIGINS: '["https://${TERMINAL_HOST:?Set TERMINAL_HOST in .env}"]'
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/session', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: web
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TERMINAL_HOST: ${TERMINAL_HOST:?Set TERMINAL_HOST in .env}
+      TERMINAL_PASSWORD_HASH: ${TERMINAL_PASSWORD_HASH:?Set TERMINAL_PASSWORD_HASH in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
